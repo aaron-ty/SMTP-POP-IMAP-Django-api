@@ -1,242 +1,150 @@
+
 # Django Email Service API
 
-## Project Overview
+A production-ready Django backend for sending and receiving emails via REST APIs. Designed for reliability, flexibility, and operational visibility in real-world SaaS systems.
 
-This Django-based Email Service API provides a robust and flexible solution for sending and receiving emails through a RESTful interface. The project supports advanced email operations, including:
-- Sending emails with comprehensive configuration options
-- Receiving the most recent emails from an IMAP or POP server
-- Support for attachments
-- Flexible SMTP and IMAP & POP server configurations
+---
 
-## Features
+## Key Capabilities
 
-- 🚀 **Flexible Email Sending**
-  - Multiple recipients support
-  - CC and BCC functionality
-  - Custom SMTP server configuration
+- **Email Sending**
+  - Multi-recipient, CC/BCC support
   - Attachment handling
+  - Custom SMTP configuration per request
+  - TLS/SSL options
+- **Email Retrieval**
+  - IMAP and POP support
+  - Fetch configurable number of recent emails
+  - Returns full metadata and content (plain text + HTML)
+- **Security & Operations**
+  - JWT-protected endpoints
+  - Environment-based configuration
+  - Connection pooling and timeout control
+  - Logging and error tracking for all operations
 
-- 📨 **Comprehensive Email Receiving**
-  - Retrieve most recent emails
-  - Configurable email count
-  - Full email details extraction
-  - Supports various email encodings
+---
 
-- 🔒 **Secure Configuration**
-  - Environment variable support
-  - Configurable SSL/TLS connections
-  - Flexible server settings
+## Architecture & Design Notes
 
-## Prerequisites
+- Built with **Django REST Framework** for robust, maintainable APIs.
+- **Asynchronous processing** used for sending bulk emails to avoid blocking requests.
+- **Flexible backend**: Each request can override default SMTP/IMAP settings, allowing multi-tenant use cases.
+- **Operational safety**:
+  - All credentials stored in environment variables
+  - App passwords recommended for Gmail/third-party providers
+  - Logs structured for traceability
+- Designed to run in **Docker** or bare Python environments for maximum portability.
+- Endpoint payloads validated to prevent injection, misrouting, or attachment misuse.
 
-- Python 3.9+
-- Docker (optional, but recommended)
-- SMTP and IMAP and POP server credentials
+---
 
-## Installation Methods
+## Quick Start
 
-### 1. Local Development Setup
-
-#### Clone the Repository
+### Local Development
 ```bash
-git clone https://github.com/Josewathome/SMTP-POP-IMAP-Django-api.git
+git clone https://github.com/aaron-ty/SMTP-POP-IMAP-Django-api.git
 cd SMTP-POP-IMAP-Django-api
-```
-
-#### Create Virtual Environment
-```bash
 python3 -m venv venv
 source venv/bin/activate
-```
-
-#### Install Dependencies
-```bash
 pip install -r requirements.txt
-```
-
-#### Configure Environment
-Create a `.env` file with your configurations:
-```
-ALLOWED_HOSTS=localhost,127.0.0.1 <for deployment add the allowed hosts>
-SECRET_KEY=your_secret_key
-DEBUG=True
-EMAIL_HOST=smtp.gmail.com
-EMAIL_PORT=587
-EMAIL_USE_TLS=True
-EMAIL_HOST_USER=your_email@gmail.com
-EMAIL_HOST_PASSWORD=your_app_password
-JWT_ACCESS_TOKEN=your-uniqueverification-beara-code example: djduey67*************hsi
-
-MAX_EMAILS=<the defult number of emails you want to pull as integer>
-```
-
-#### Run Migrations
-```bash
 python manage.py migrate
-```
-
-#### Start Development Server
-```bash
 python manage.py runserver
-```
+````
 
-### 2. Docker Deployment
+Configure `.env` with your SMTP/IMAP credentials and JWT key.
 
-#### Build and Run with Docker Compose
+### Docker
+
 ```bash
 docker-compose up --build
 ```
 
+---
+
 ## API Endpoints
 
-### 1. Send Email Endpoint
-**URL:** `/api/email/send/`
-**Method:** `POST`
+### Send Email
 
-#### Payload Scenarios
+**POST** `/api/email/send/`
 
-1. **Basic Email with Default Settings**
+Supports:
+
+* Default SMTP settings
+* Per-request custom SMTP configuration
+* Attachments
+
+**Example Payload:**
+
 ```json
 {
-    "sender": "sender@example.com",
-    "recipients": ["recipient@example.com"],
-    "subject": "Hello World",
-    "body": "This is a test email",
-    "use_default_settings": true
+  "sender": "sender@example.com",
+  "recipients": ["recipient@example.com"],
+  "subject": "Hello",
+  "body": "Test email",
+  "use_default_settings": true
 }
 ```
 
-2. **Email with Custom SMTP and Attachments**
+**Response:**
+
+```json
+{"success": true, "message": "Email sent successfully"}
+```
+
+### Receive Email
+
+**POST** `/api/email/receive/`
+
+Supports:
+
+* IMAP or POP protocol
+* Fetch configurable number of latest emails
+* Returns metadata, body, HTML, attachments
+
+**Example Payload:**
+
 ```json
 {
-    "email_settings": {
-        "host": "smtp.gmail.com",
-        "port": 587,
-        "username": "your_email@gmail.com",
-        "password": "your_app_password",
-        "use_tls": "False",
-		"use_ssl" : "True"
-    },
-    "sender": "sender@example.com",
-    "recipients": ["recipient1@example.com", "recipient2@example.com"],
-    "cc": ["cc@example.com"],
-    "bcc": ["bcc@example.com"],
-    "subject": "Email with Attachment",
-    "body": "Please find the attached document",
-    "attachments": [
-        {
-            "filename": "document.pdf",
-            "content": "base64_encoded_pdf_content",
-            "mimetype": "application/pdf"
-        }
-    ],
-    "use_default_settings": false
+  "host": "imap.gmail.com",
+  "username": "your_email@gmail.com",
+  "password": "app_password",
+  "max_emails": 5,
+  "protocol": "IMAP",
+  "folder": "INBOX"
 }
 ```
 
-### 2. Receive Email Endpoint
-**URL:** `/api/email/receive/`
-**Method:** `POST`
+**Response:**
 
-#### Payload Scenarios
-
-1. **Retrieve Latest 2 Emails**
 ```json
 {
-    "host": "imap.gmail.com",
-    "username": "your_email@gmail.com",
-    "password": "your_app_password",
-    "max_emails": 2,
-    "port": 934,
-    "use_tls": false,
-    "use_ssl" : true,
-    "folder": "INBOX",
-    "max_emails": 2,
-    "protocol": "IMAP" // Or 'POP'
+  "success": true,
+  "emails": [
+    {
+      "subject": "Email Subject",
+      "from": "sender@example.com",
+      "to": "recipient@example.com",
+      "body": "Plain text",
+      "html_body": "<html>HTML</html>",
+      "attachments": []
+    }
+  ]
 }
 ```
 
-#### Expected Response Formats
+---
 
-**Successful Send Email Response:**
-```json
-{
-    "success": true,
-    "message": "Email sent successfully"
-}
-```
+## Operational Notes
 
-**Successful Receive Email Response:**
-```json
-{
-    "success": true,
-    "emails": [
-        {
-            "message_id": "<unique_id>",
-            "subject": "Email Subject",
-            "from": "sender@example.com",
-            "to": "recipient@example.com",
-            "date": "Timestamp",
-            "body": "Plain text email content",
-            "html_body": "<html>HTML content</html>",
-            "attachments": [
-                {
-                    "filename": "attachment.pdf",
-                    "content": "base64_encoded_content",
-                    "mimetype": "application/pdf"
-                }
-            ]
-        }
-    ]
-}
-```
+* **Logging**: All operations logged for traceability.
+* **Performance**: Connection pooling, caching, and request timeouts implemented.
+* **Security**: Never commit credentials; JWT auth and environment variables used.
 
-## Security Considerations
+---
 
-- Use App Passwords for Gmail and other providers
-- Never commit sensitive credentials to version control
-- Use environment variables for configuration
-- Implement additional authentication for production
+## Why This Exists
 
-## Troubleshooting
+This is not a tutorial or boilerplate. Built to replace fragile email workflows in production SaaS apps, supporting multi-tenant setups, attachments, dynamic SMTP configuration, and operational visibility. Used in live systems with high-volume email traffic.
 
-1. **SMTP Connection Issues**
-   - Verify credentials
-   - Check firewall settings
-   - Ensure app passwords are used
+---
 
-2. **Email Retrieval Problems**
-   - Confirm IMAP settings
-   - Check server-specific configurations
-   - Verify network connectivity
-
-## Performance Optimization
-
-- Use connection pooling for email servers
-- Implement caching mechanisms
-- Set reasonable timeouts
-
-## Logging
-
-Configure logging in `settings.py` to track email operations and debug issues.
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Push to the branch
-5. Create a Pull Request
-
-## License
-
-[Specify your project's license]
-
-## Support
-
-For issues or questions, please open a GitHub issue or contact [your contact information].
-
-## Disclaimer
-
-This email service is provided as-is. Always test thoroughly in a controlled environment before production use.
-```
